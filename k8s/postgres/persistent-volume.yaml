@@ -1,0 +1,40 @@
+#Storage for stateful apps (PostgreSQL)
+apiVersion: v1
+kind: PersistentVolume #PersistentVolume (PV) → the actual storage space available in the cluster.
+metadata:
+  name: postgres-pv
+  labels:
+    app: postgres
+spec:
+  storageClassName: ""   # add this line to disable StorageClass
+  capacity:
+    storage: 5Gi
+  accessModes:
+    - ReadWriteOnce
+  hostPath:
+    path: /data/postgres
+
+---     # YAML separator: start another Kubernetes object
+
+apiVersion: v1
+kind: PersistentVolumeClaim #PersistentVolumeClaim (PVC) → a request from your application asking Kubernetes for that storage.
+metadata:
+  name: postgres-pvc
+spec:
+  storageClassName: ""   # add this line to match PV
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  selector:
+    matchLabels:
+      app: postgres
+
+#  PV = storage Kubernetes provides
+#
+#  PVC = storage your application requests
+#
+#  Pod = uses the PVC
+#
+#  hostPath = where the PV's data physically lives on the node

@@ -1,0 +1,105 @@
+services:
+
+  # ---------------------------------------------------------
+  # PostgreSQL Database
+  # A single PostgreSQL instance hosting multiple databases
+  # init.sql runs ONLY the first time the container starts.
+  # ---------------------------------------------------------
+  postgres:
+    image: postgres:17
+    container_name: postgres-db
+    restart: always
+
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+
+      # Default database required by the Postgres image.
+      # Additional databases are created by init.sql.
+      POSTGRES_DB: postgres
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      # Persist PostgreSQL data
+      - postgres-data:/var/lib/postgresql/data
+
+      # Execute initialization script on first startup
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  # ---------------------------------------------------------
+  # User Service
+  # Uses database: user_service_db
+  # ---------------------------------------------------------
+  user-service:
+    build: ./user-service
+    container_name: user-service-app
+
+    ports:
+      - "8081:8081"
+
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+
+    depends_on:
+      - postgres
+
+  # ---------------------------------------------------------
+  # Account Service
+  # Uses database: account_service_db
+  # ---------------------------------------------------------
+  account-service:
+    build: ./account-service
+    container_name: account-service-app
+
+    ports:
+      - "8082:8082"
+
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+
+    depends_on:
+      - postgres
+
+  # ---------------------------------------------------------
+  # Transaction Service
+  # Uses database: transaction_service_db
+  # ---------------------------------------------------------
+  transaction-service:
+    build: ./transaction-service
+    container_name: transaction-service-app
+
+    ports:
+      - "8083:8083"
+
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      ACCOUNT_SERVICE_URL: http://account-service:8082
+
+    depends_on:
+       - postgres
+
+  # ---------------------------------------------------------
+  # API Gateway
+  # Routes requests to all microservices
+  # ---------------------------------------------------------
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway-app
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      JWT_SECRET: hsdhfbvfbnjklvdfbvfbvlvfbjfiufvsd64512123456+
+
+    depends_on:
+      - user-service
+      - account-service
+      - transaction-service
+
+# Persistent volume for PostgreSQL
+volumes:
+  postgres-data:
